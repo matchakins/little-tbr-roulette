@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5efe5"><title>Little TBR Roulette</title>
+<style>
+:root{--bg:#f5efe5;--paper:#fffaf2;--ink:#49382e;--muted:#8a7768;--accent:#8b6048;--line:#e8dac9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 56px}.hero{text-align:center;padding:22px 8px 18px}.eyebrow{letter-spacing:.15em;text-transform:uppercase;font-size:11px;color:var(--muted)}h1{font: bold 32px Georgia,serif;margin:8px 0} .sub{color:var(--muted);margin:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #49382e0a}
+h2{font: bold 20px Georgia,serif;margin:0 0 12px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink);font:inherit}textarea{min-height:80px}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+button,.filebtn{border:0;border-radius:12px;background:var(--accent);color:white;padding:12px 15px;font:600 14px inherit;cursor:pointer;text-align:center;display:inline-block}
+button.secondary{background:#eadfd2;color:var(--ink)}button:disabled{opacity:.45}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.book{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.book:first-child{border-top:0}.book small{display:block;color:var(--muted)}.empty{color:var(--muted);text-align:center;padding:18px}
+#picked{font: bold 25px Georgia,serif;text-align:center;padding:18px 8px}#picked small{display:block;font:14px sans-serif;color:var(--muted);margin-top:6px}
+.note{font-size:12px;color:var(--muted)}.hidden{display:none!important}
+</style></head>
+<body><main>
+<header class="hero"><div class="eyebrow">a cozy little reading companion</div><h1>Little TBR Roulette</h1><p class="sub">Let fate pick your next read. ☕📚</p></header>
+<section class="card"><h2>🎲 Your next read</h2><div id="picked">Your next book is waiting…</div><div class="actions"><button id="spin">Spin the roulette</button><button class="secondary" id="resetSeen">Reset no-repeat history</button></div><p class="note">The roulette avoids books picked since your last history reset.</p></section>
+<section class="card"><h2>＋ Add a book</h2><div class="row"><div><label for="title">Book title *</label><input id="title" placeholder="e.g. A Court of Mist and Fury"></div><div><label for="author">Author</label><input id="author" placeholder="Author name"></div></div><label for="shelf">Format / shelf</label><select id="shelf"><option>Any</option><option>Kindle</option><option>Kobo</option><option>Physical</option></select><div class="actions"><button id="add">Add to my TBR</button></div></section>
+<section class="card"><h2>📷 Book scanner (free OCR)</h2><p class="note">Choose a cover or spine photo. OCR reads visible text; it cannot reliably identify a book by itself. Check the result and edit it before saving.</p>
+<label for="photo">Choose photo</label><input id="photo" type="file" accept="image/*" capture="environment">
+<div class="actions"><button id="ocr">Read text from photo</button></div><p id="ocrStatus" class="note"></p><label for="ocrText">Recognized text (review and edit)</label><textarea id="ocrText" placeholder="Text found in the photo will appear here…"></textarea>
+<div class="actions"><button id="useOcr" class="secondary">Use first line as title</button></div><p class="note">OCR uses the open-source Tesseract.js library loaded from a public CDN; an internet connection is required. Pile and shelf photos may need manual correction.</p></section>
+<section class="card"><h2>My TBR <span id="count" class="note"></span></h2><div class="actions"><input id="search" placeholder="Search your books…"></div><div id="books"></div><div class="actions"><button class="secondary" id="export">Export backup</button><label class="filebtn" for="importFile">Import backup</label><input class="hidden" id="importFile" type="file" accept="application/json"></div></section>
+<footer class="note" style="text-align:center;padding:14px">Your list stays in this browser on this device. Export a backup regularly.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const KEY='little-tbr-roulette-free-v1';let data=JSON.parse(localStorage.getItem(KEY)||'{"books":[],"seen":[]}');
+const $=id=>document.getElementById(id);function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function render(){let q=$('search').value.toLowerCase();$('count').textContent=`(${data.books.length})`;$('books').innerHTML=data.books.filter(b=>(b.title+' '+b.author).toLowerCase().includes(q)).map(b=>`<div class="book"><div><strong>${esc(b.title)}</strong><small>${esc(b.author||'')} · ${esc(b.shelf||'Any')}</small></div><button class="secondary" data-del="${b.id}">Remove</button></div>`).join('')||'<div class="empty">Your TBR is waiting for its first book.</div>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('add').onclick=()=>{let title=$('title').value.trim();if(!title)return alert('Please enter a book title.');data.books.push({id:Date.now()+Math.random(),title,author:$('author').value.trim(),shelf:$('shelf').value});$('title').value='';$('author').value='';save()};
+$('books').onclick=e=>{let id=e.target.dataset.del;if(id){data.books=data.books.filter(b=>String(b.id)!==id);data.seen=data.seen.filter(x=>String(x)!==id);save()}};
+$('spin').onclick=()=>{let choices=data.books.filter(b=>!data.seen.includes(b.id));if(!choices.length&&data.books.length){data.seen=[];choices=data.books}if(!choices.length){$('picked').textContent='Add a few books first!';return}let b=choices[Math.floor(Math.random()*choices.length)];data.seen.push(b.id);save();$('picked').innerHTML=esc(b.title)+`<small>${esc(b.author||'Your next adventure')}</small>`};
+$('resetSeen').onclick=()=>{data.seen=[];save();$('picked').textContent='Fresh chances. Spin again!'};
+$('search').oninput=render;
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='little-tbr-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.books))throw 0;data={books:x.books,seen:Array.isArray(x.seen)?x.seen:[]};save();alert('Backup imported!')}catch{alert('That backup file could not be read.')}e.target.value=''};
+$('ocr').onclick=async()=>{let f=$('photo').files[0];if(!f)return alert('Choose a photo first.');if(!window.Tesseract)return alert('OCR library could not load. Check your internet connection.');$('ocrStatus').textContent='Reading text… this may take a little while.';try{let r=await Tesseract.recognize(f,'eng',{logger:m=>{if(m.status)$('ocrStatus').textContent=m.status+(m.progress?' '+Math.round(m.progress*100)+'%':'')}});$('ocrText').value=r.data.text;$('ocrStatus').textContent='Done. Please review the text below.'}catch(err){$('ocrStatus').textContent='Could not read this image. Try a clearer, well-lit photo.'}};
+$('useOcr').onclick=()=>{let line=$('ocrText').value.split('\n').map(s=>s.trim()).find(Boolean);if(!line)return alert('No text found yet.');$('title').value=line;$('title').scrollIntoView({behavior:'smooth',block:'center'})};
+render();
+</script></body></html>
